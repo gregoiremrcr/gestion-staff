@@ -2,10 +2,13 @@ import { CanActivate, ExecutionContext } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Strategy } from 'passport-jwt';
+import { SupabaseService } from './supabase.service.js';
+export { SupabaseService } from './supabase.service.js';
 export declare enum Role {
     ADMIN = "ADMIN",
     MANAGER = "MANAGER",
-    STAFF = "STAFF"
+    STAFF = "STAFF",
+    SUPER_ADMIN = "SUPER_ADMIN"
 }
 export declare enum OrderStatus {
     PENDING = "PENDING",
@@ -15,29 +18,9 @@ export declare enum OrderStatus {
     COMPLETED = "COMPLETED",
     CANCELLED = "CANCELLED"
 }
-type Data = Record<string, unknown> & {
+type Data = Record<string, any> & {
     id?: string;
 };
-export declare class SupabaseService {
-    private url;
-    private key;
-    private publishableKey?;
-    constructor(c: ConfigService);
-    query<T = Data>(table: string, o?: {
-        method?: string;
-        query?: Record<string, string>;
-        body?: unknown;
-    }): Promise<T[]>;
-    list<T = Data>(t: string, q?: Record<string, string>): Promise<T[]>;
-    one<T = Data>(t: string, q: Record<string, string>): Promise<NonNullable<T>>;
-    signInWithPassword(email: string, password: string): Promise<{
-        user?: {
-            id?: string;
-            email?: string;
-            user_metadata?: Data;
-        };
-    } | null>;
-}
 export declare class LoginDto {
     email: string;
     password: string;
@@ -74,7 +57,7 @@ export declare class JwtStrategy extends JwtStrategy_base {
     constructor(c: ConfigService, db: SupabaseService);
     validate(p: {
         sub: string;
-    }): Promise<NonNullable<Data>>;
+    }): Promise<NonNullable<import("./supabase.service.js").Data>>;
 }
 declare const JwtAuthGuard_base: import("@nestjs/passport").Type<import("@nestjs/passport").IAuthGuard>;
 export declare class JwtAuthGuard extends JwtAuthGuard_base {
@@ -88,43 +71,43 @@ export declare class AuthController {
         accessToken: string;
         user: {
             id: string | undefined;
-            name: unknown;
-            email: unknown;
-            role: unknown;
+            name: any;
+            email: any;
+            role: any;
         };
     }>;
     me(r: {
         user: Data;
     }): {
-        [x: string]: unknown;
+        [x: string]: any;
         id?: string;
     };
 }
 export declare class ProductsController {
     private db;
     constructor(db: SupabaseService);
-    list(): Promise<Data[]>;
-    create(d: ProductDto): Promise<Data[]>;
-    update(id: string, d: ProductDto): Promise<Data[]>;
-    remove(id: string): Promise<Data[]>;
+    list(): Promise<import("./supabase.service.js").Data[]>;
+    create(d: ProductDto): Promise<import("./supabase.service.js").Data[]>;
+    update(id: string, d: ProductDto): Promise<import("./supabase.service.js").Data[]>;
+    remove(id: string): Promise<import("./supabase.service.js").Data[]>;
 }
 export declare class CategoriesController {
     private db;
     constructor(db: SupabaseService);
-    list(): Promise<Data[]>;
-    create(d: CategoryDto): Promise<Data[]>;
-    update(id: string, d: CategoryDto): Promise<Data[]>;
-    remove(id: string): Promise<Data[]>;
+    list(): Promise<import("./supabase.service.js").Data[]>;
+    create(d: CategoryDto): Promise<import("./supabase.service.js").Data[]>;
+    update(id: string, d: CategoryDto): Promise<import("./supabase.service.js").Data[]>;
+    remove(id: string): Promise<import("./supabase.service.js").Data[]>;
 }
 export declare class OrdersController {
     private db;
     constructor(db: SupabaseService);
-    list(): Promise<Data[]>;
-    get(id: string): Promise<NonNullable<Data>>;
-    status(id: string, d: StatusDto): Promise<Data[]>;
+    list(): Promise<import("./supabase.service.js").Data[]>;
+    get(id: string): Promise<NonNullable<import("./supabase.service.js").Data>>;
+    status(id: string, d: StatusDto): Promise<import("./supabase.service.js").Data[]>;
     create(d: OrderDto[], r: {
         user: Data;
-    }): Promise<Data[]>;
+    }): Promise<import("./supabase.service.js").Data[]>;
 }
 export declare class AnalyticsController {
     private db;
@@ -153,4 +136,3 @@ export declare class HealthController {
 }
 export declare class AppModule {
 }
-export {};

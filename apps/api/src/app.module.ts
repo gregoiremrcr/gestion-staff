@@ -33,10 +33,14 @@ import {
   IsString,
   Min,
 } from 'class-validator';
+import { ShiftFlowModule } from './shiftflow.module.js';
+import { SupabaseService } from './supabase.service.js';
+export { SupabaseService } from './supabase.service.js';
 export enum Role {
   ADMIN = 'ADMIN',
   MANAGER = 'MANAGER',
   STAFF = 'STAFF',
+  SUPER_ADMIN = 'SUPER_ADMIN',
 }
 export enum OrderStatus {
   PENDING = 'PENDING',
@@ -46,73 +50,7 @@ export enum OrderStatus {
   COMPLETED = 'COMPLETED',
   CANCELLED = 'CANCELLED',
 }
-type Data = Record<string, unknown> & { id?: string };
-@Injectable()
-export class SupabaseService {
-  private url: string;
-  private key: string;
-  private publishableKey?: string;
-  constructor(c: ConfigService) {
-    this.url = c.getOrThrow<string>('SUPABASE_URL').replace(/\/$/, '');
-    this.key =
-      c.get<string>('SUPABASE_SERVICE_ROLE_KEY') ??
-      c.getOrThrow<string>('SUPABASE_SECRET_KEY');
-    this.publishableKey =
-      c.get<string>('SUPABASE_PUBLISHABLE_KEY') ??
-      c.get<string>('SUPABASE_ANON_KEY');
-  }
-  async query<T = Data>(
-    table: string,
-    o: { method?: string; query?: Record<string, string>; body?: unknown } = {},
-  ) {
-    const p = new URLSearchParams(o.query);
-    const r = await fetch(
-      this.url + '/rest/v1/' + table + (p.size ? '?' + p : ''),
-      {
-        method: o.method ?? 'GET',
-        headers: {
-          apikey: this.key,
-          Authorization: 'Bearer ' + this.key,
-          'Content-Type': 'application/json',
-          Prefer: 'return=representation',
-        },
-        body: o.body === undefined ? undefined : JSON.stringify(o.body),
-      },
-    );
-    if (!r.ok)
-      throw new Error('Supabase ' + r.status + ': ' + (await r.text()));
-    if (r.status === 204) return [] as T[];
-    return (await r.json()) as T[];
-  }
-  async list<T = Data>(t: string, q: Record<string, string> = {}) {
-    return this.query<T>(t, { query: q });
-  }
-  async one<T = Data>(t: string, q: Record<string, string>) {
-    const rows = await this.list<T>(t, { ...q, limit: '1' });
-    if (!rows[0]) throw new NotFoundException('Ressource introuvable');
-    return rows[0];
-  }
-  async signInWithPassword(email: string, password: string) {
-    if (!this.publishableKey) return null;
-    try {
-      const r = await fetch(this.url + '/auth/v1/token?grant_type=password', {
-        method: 'POST',
-        headers: {
-          apikey: this.publishableKey,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!r.ok) return null;
-      return (await r.json()) as {
-        user?: { id?: string; email?: string; user_metadata?: Data };
-      };
-    } catch (error) {
-      console.error('[auth] Supabase Auth indisponible', error);
-      throw new ServiceUnavailableException('Supabase Auth est indisponible');
-    }
-  }
-}
+type Data = Record<string, any> & { id?: string };
 export class LoginDto {
   @IsEmail() email!: string;
   @IsString() password!: string;
@@ -437,6 +375,7 @@ export class HealthController {
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ShiftFlowModule,
     PassportModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],

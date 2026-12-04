@@ -19,11 +19,15 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import * as bcrypt from 'bcrypt';
 import { randomUUID } from 'node:crypto';
 import { IsEmail, IsEnum, IsInt, IsNumber, IsOptional, IsString, Min, } from 'class-validator';
+import { ShiftFlowModule } from './shiftflow.module.js';
+import { SupabaseService } from './supabase.service.js';
+export { SupabaseService } from './supabase.service.js';
 export var Role;
 (function (Role) {
     Role["ADMIN"] = "ADMIN";
     Role["MANAGER"] = "MANAGER";
     Role["STAFF"] = "STAFF";
+    Role["SUPER_ADMIN"] = "SUPER_ADMIN";
 })(Role || (Role = {}));
 export var OrderStatus;
 (function (OrderStatus) {
@@ -34,73 +38,6 @@ export var OrderStatus;
     OrderStatus["COMPLETED"] = "COMPLETED";
     OrderStatus["CANCELLED"] = "CANCELLED";
 })(OrderStatus || (OrderStatus = {}));
-let SupabaseService = class SupabaseService {
-    url;
-    key;
-    publishableKey;
-    constructor(c) {
-        this.url = c.getOrThrow('SUPABASE_URL').replace(/\/$/, '');
-        this.key =
-            c.get('SUPABASE_SERVICE_ROLE_KEY') ??
-                c.getOrThrow('SUPABASE_SECRET_KEY');
-        this.publishableKey =
-            c.get('SUPABASE_PUBLISHABLE_KEY') ??
-                c.get('SUPABASE_ANON_KEY');
-    }
-    async query(table, o = {}) {
-        const p = new URLSearchParams(o.query);
-        const r = await fetch(this.url + '/rest/v1/' + table + (p.size ? '?' + p : ''), {
-            method: o.method ?? 'GET',
-            headers: {
-                apikey: this.key,
-                Authorization: 'Bearer ' + this.key,
-                'Content-Type': 'application/json',
-                Prefer: 'return=representation',
-            },
-            body: o.body === undefined ? undefined : JSON.stringify(o.body),
-        });
-        if (!r.ok)
-            throw new Error('Supabase ' + r.status + ': ' + (await r.text()));
-        if (r.status === 204)
-            return [];
-        return (await r.json());
-    }
-    async list(t, q = {}) {
-        return this.query(t, { query: q });
-    }
-    async one(t, q) {
-        const rows = await this.list(t, { ...q, limit: '1' });
-        if (!rows[0])
-            throw new NotFoundException('Ressource introuvable');
-        return rows[0];
-    }
-    async signInWithPassword(email, password) {
-        if (!this.publishableKey)
-            return null;
-        try {
-            const r = await fetch(this.url + '/auth/v1/token?grant_type=password', {
-                method: 'POST',
-                headers: {
-                    apikey: this.publishableKey,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ email, password }),
-            });
-            if (!r.ok)
-                return null;
-            return (await r.json());
-        }
-        catch (error) {
-            console.error('[auth] Supabase Auth indisponible', error);
-            throw new ServiceUnavailableException('Supabase Auth est indisponible');
-        }
-    }
-};
-SupabaseService = __decorate([
-    Injectable(),
-    __metadata("design:paramtypes", [ConfigService])
-], SupabaseService);
-export { SupabaseService };
 export class LoginDto {
     email;
     password;
@@ -642,6 +579,7 @@ AppModule = __decorate([
     Module({
         imports: [
             ConfigModule.forRoot({ isGlobal: true }),
+            ShiftFlowModule,
             PassportModule,
             JwtModule.registerAsync({
                 imports: [ConfigModule],

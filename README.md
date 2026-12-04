@@ -14,7 +14,7 @@ Documentation détaillée : [contexte technique](docs/CONTEXTE_TECHNIQUE.md), [f
 ## Configuration Supabase
 
 1. Creez un projet Supabase.
-2. Executez `supabase/migrations/001_initial.sql` dans le SQL Editor.
+2. Executez `supabase/migrations/001_initial.sql`, puis `supabase/migrations/002_shiftflow.sql` dans le SQL Editor (dans cet ordre).
 3. Renseignez `apps/api/.env` avec l'URL et la cle serveur Supabase :
 
 ```dotenv
@@ -76,6 +76,21 @@ staff@restaurant.fr   / Staff123!
 Le seed reinitialise les tables `orders`, `products`, `categories` et `users`. Il est reserve au developpement local.
 
 ## API REST
+
+Le POC ShiftFlow ajoute les ressources `restaurants`, `users`, `positions`, `availability`, `shifts`, `schedules`, `notifications` et `audit-logs`. Les routes ShiftFlow sont protégées par JWT, rôle et affectation restaurant; les listes plafonnent `limit` à 100. Les tables historiques `products`, `categories` et `orders` restent disponibles.
+
+Routes principales ShiftFlow :
+
+```text
+GET/PATCH /api/users/me       GET /api/users       POST /api/users
+GET/POST  /api/restaurants    GET/POST /api/positions
+GET/POST/DELETE /api/availability
+GET/POST/PATCH /api/shifts    POST /api/shifts/:id/archive
+POST /api/schedules/publish   GET /api/schedules/publications
+GET/PATCH /api/notifications  GET /api/audit-logs
+```
+
+Les modules pointage, congés et remplacements restent optionnels et ne sont pas activés par défaut. Les règles de pause et de quota doivent être configurées et validées avec chaque établissement.
 
 Toutes les routes utilisent le prefixe `/api`.
 
