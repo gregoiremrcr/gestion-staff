@@ -21,6 +21,7 @@ type Data = Record<string, unknown> & {
 export declare class SupabaseService {
     private url;
     private key;
+    private publishableKey?;
     constructor(c: ConfigService);
     query<T = Data>(table: string, o?: {
         method?: string;
@@ -29,6 +30,13 @@ export declare class SupabaseService {
     }): Promise<T[]>;
     list<T = Data>(t: string, q?: Record<string, string>): Promise<T[]>;
     one<T = Data>(t: string, q: Record<string, string>): Promise<NonNullable<T>>;
+    signInWithPassword(email: string, password: string): Promise<{
+        user?: {
+            id?: string;
+            email?: string;
+            user_metadata?: Data;
+        };
+    } | null>;
 }
 export declare class LoginDto {
     email: string;
