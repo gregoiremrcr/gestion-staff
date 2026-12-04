@@ -100,8 +100,9 @@ staff@restaurant.fr   / Staff123!
 ```powershell
 npm run lint:api
 npm run test:api
+npm run test:integration
 npm run test:e2e --workspace=apps/api
 npm run build:api
 ```
 
-Les tests e2e remplacent `SupabaseService` par un mock et ne modifient aucune donnée distante.
+Les tests unitaires couvrent le login local, les erreurs de mot de passe et les comptes Supabase Auth. Le test d'intégration exerce le module NestJS avec un faux endpoint REST Supabase. Les tests e2e remplacent `SupabaseService` par un mock et ne modifient aucune donnée distante.
