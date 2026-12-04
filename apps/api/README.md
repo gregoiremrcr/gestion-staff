@@ -106,3 +106,9 @@ npm run build:api
 ```
 
 Les tests unitaires couvrent le login local, les erreurs de mot de passe et les comptes Supabase Auth. Le test d'intégration exerce le module NestJS avec un faux endpoint REST Supabase. Les tests e2e remplacent `SupabaseService` par un mock et ne modifient aucune donnée distante.
+
+Pour tester le vrai projet Supabase `gestion-staff-test`, consulter [../../supabase/TESTING.md](../../supabase/TESTING.md), créer `apps/api/.env.test`, puis exécuter :
+
+```powershell
+npm run test:integration:supabase
+```

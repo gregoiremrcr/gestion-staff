@@ -134,7 +134,11 @@ npm run build:api
 npm run ci
 ```
 
-`npm run ci` execute le lint frontend/backend, les tests unitaires, d'intégration et e2e, puis les builds API et frontend.
+`npm run ci` execute le lint frontend/backend, les tests unitaires, d'intégration, Supabase et e2e, puis les builds API et frontend. Le test Supabase est ignoré si `apps/api/.env.test` n'est pas configuré.
+
+Le test contre le projet Supabase dédié `gestion-staff-test` est optionnel : voir [supabase/TESTING.md](supabase/TESTING.md) et lancer `npm run test:integration:supabase` après avoir créé `apps/api/.env.test`.
+
+Le seed dédié s'exécute avec `npm run seed:test` et refuse tout projet dont le nom n'est pas `gestion-staff-test`.
 
 ## GitHub Actions
 
