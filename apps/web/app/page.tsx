@@ -1,7 +1,17 @@
 "use client";
-import { useEffect, useState } from "react";
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
-type User = { name: string; role: string };
+
+import { useEffect, useState, type FormEvent } from "react";
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+const TOKEN_KEY = "staff_token";
+
+type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: "ADMIN" | "MANAGER" | "STAFF";
+};
+
 type Status = { _id: string; count: number };
 type Dashboard = {
   orders: number;
@@ -10,49 +20,84 @@ type Dashboard = {
   byStatus: Status[];
 };
 type LoginResponse = { accessToken: string; user: User };
-async function api(path: string, options: RequestInit = {}): Promise<unknown> {
-  const token = localStorage.getItem("staff_token");
-  const r = await fetch(API + path, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
-  if (!r.ok) throw new Error("Erreur de connexion");
-  return r.json();
+
+async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (options.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const token = window.localStorage.getItem(TOKEN_KEY);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  const response = await fetch(`${API}${path}`, { ...options, headers });
+  if (response.status === 401) window.localStorage.removeItem(TOKEN_KEY);
+
+  const body = (await response.json().catch(() => null)) as
+    | T
+    | { message?: string }
+    | null;
+  if (!response.ok) {
+    const message = body && typeof body === "object" && "message" in body
+      ? body.message
+      : undefined;
+    throw new Error(message || "Erreur de connexion à l'API");
+  }
+  return body as T;
 }
+
 export default function Home() {
-  const [user, setUser] = useState<User | null>(null),
-    [data, setData] = useState<Dashboard | null>(null),
-    [email, setEmail] = useState("admin@restaurant.fr"),
-    [password, setPassword] = useState("Admin123!"),
-    [error, setError] = useState("");
+  const [user, setUser] = useState<User | null>(null);
+  const [data, setData] = useState<Dashboard | null>(null);
+  const [email, setEmail] = useState("admin@restaurant.fr");
+  const [password, setPassword] = useState("Admin123!");
+  const [error, setError] = useState("");
+
   useEffect(() => {
-    if (localStorage.getItem("staff_token"))
-      api("/auth/me")
-        .then((u) => {
-          setUser(u as User);
-          return api("/analytics/dashboard");
-        })
-        .then((u) => setData(u as Dashboard))
-        .catch(() => localStorage.removeItem("staff_token"));
+    const token = window.localStorage.getItem(TOKEN_KEY);
+    if (!token) return;
+
+    api<User>("/auth/me")
+      .then(async (currentUser) => {
+        setUser(currentUser);
+        setData(await api<Dashboard>("/analytics/dashboard"));
+      })
+      .catch(() => {
+        window.localStorage.removeItem(TOKEN_KEY);
+      })
   }, []);
-  async function login(e: React.FormEvent) {
-    e.preventDefault();
+
+  async function login(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+
+    let result: LoginResponse;
     try {
-      const d = (await api("/auth/login", {
+      result = await api<LoginResponse>("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
-      })) as LoginResponse;
-      localStorage.setItem("staff_token", d.accessToken);
-      setUser(d.user);
-      setData((await api("/analytics/dashboard")) as Dashboard);
+      });
     } catch {
       setError("Identifiants invalides ou API indisponible");
+      return;
+    }
+
+    window.localStorage.setItem(TOKEN_KEY, result.accessToken);
+    setUser(result.user);
+    try {
+      setData(await api<Dashboard>("/analytics/dashboard"));
+    } catch {
+      setError("Connexion réussie, mais le tableau de bord est indisponible");
     }
   }
-  if (!user)
+
+  function logout() {
+    window.localStorage.removeItem(TOKEN_KEY);
+    setUser(null);
+    setData(null);
+  }
+
+  if (!user) {
     return (
       <main className="login">
         <section>
