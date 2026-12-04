@@ -21,12 +21,15 @@ Créer `apps/api/.env` à partir de `.env.example` :
 PORT=3001
 FRONTEND_URL=http://localhost:3000
 SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_PUBLISHABLE_KEY=your_public_supabase_key
 SUPABASE_SECRET_KEY=your_server_only_secret_key
 JWT_SECRET=change_me_with_a_long_random_secret
 JWT_EXPIRES_IN=1d
 ```
 
 `SUPABASE_SECRET_KEY` est réservée au serveur. `SUPABASE_SERVICE_ROLE_KEY` reste acceptée pour la compatibilité avec les anciens projets. Ne placez aucune de ces clés dans le frontend.
+
+Le login accepte les comptes seedés dans `public.users` et les comptes créés dans Supabase Auth. Lorsqu'un compte Supabase Auth n'a pas encore de profil dans `public.users`, l'API crée automatiquement un profil `STAFF`, puis émet son propre JWT applicatif.
 
 Avant le premier démarrage, exécuter `supabase/migrations/001_initial.sql` dans le SQL Editor de Supabase.
 
@@ -97,8 +100,15 @@ staff@restaurant.fr   / Staff123!
 ```powershell
 npm run lint:api
 npm run test:api
+npm run test:integration
 npm run test:e2e --workspace=apps/api
 npm run build:api
 ```
 
-Les tests e2e remplacent `SupabaseService` par un mock et ne modifient aucune donnée distante.
+Les tests unitaires couvrent le login local, les erreurs de mot de passe et les comptes Supabase Auth. Le test d'intégration exerce le module NestJS avec un faux endpoint REST Supabase. Les tests e2e remplacent `SupabaseService` par un mock et ne modifient aucune donnée distante.
+
+Pour tester le vrai projet Supabase `gestion-staff-test`, consulter [../../supabase/TESTING.md](../../supabase/TESTING.md), créer `apps/api/.env.test`, puis exécuter :
+
+```powershell
+npm run test:integration:supabase
+```

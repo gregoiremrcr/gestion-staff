@@ -19,12 +19,15 @@ Documentation détaillée : [contexte technique](docs/CONTEXTE_TECHNIQUE.md), [f
 
 ```dotenv
 SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_PUBLISHABLE_KEY=your_public_supabase_key
 SUPABASE_SECRET_KEY=sb_secret_...
 JWT_SECRET=une-longue-valeur-secrete-locale
 JWT_EXPIRES_IN=1d
 ```
 
 La cle `SUPABASE_SECRET_KEY` reste strictement cote API. L'ancienne variable `SUPABASE_SERVICE_ROLE_KEY` reste acceptee pour compatibilite.
+
+Le frontend passe par l'API : celle-ci vérifie les comptes `public.users` ou Supabase Auth, puis retourne un JWT applicatif au frontend.
 
 ## Installation et lancement local
 
@@ -124,13 +127,18 @@ npm run seed
 npm run lint:web
 npm run lint:api
 npm run test:api
+npm run test:integration
 npm run test:e2e --workspace=apps/api
 npm run build:web
 npm run build:api
 npm run ci
 ```
 
-`npm run ci` execute le lint frontend/backend, les tests unitaires et e2e, puis les builds API et frontend.
+`npm run ci` execute le lint frontend/backend, les tests unitaires, d'intégration, Supabase et e2e, puis les builds API et frontend. Le test Supabase est ignoré si `apps/api/.env.test` n'est pas configuré.
+
+Le test contre le projet Supabase dédié `gestion-staff-test` est optionnel : voir [supabase/TESTING.md](supabase/TESTING.md) et lancer `npm run test:integration:supabase` après avoir créé `apps/api/.env.test`.
+
+Le seed dédié s'exécute avec `npm run seed:test` et refuse tout projet dont le nom n'est pas `gestion-staff-test`.
 
 ## GitHub Actions
 
