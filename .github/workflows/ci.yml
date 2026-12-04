@@ -98,6 +98,21 @@ jobs:
         run: npm ci
         if: env.SUPABASE_TEST_URL != '' && env.SUPABASE_TEST_PUBLISHABLE_KEY != '' && env.SUPABASE_TEST_SERVICE_ROLE_KEY != ''
 
+      - name: Restore native Linux bindings
+        if: env.SUPABASE_TEST_URL != '' && env.SUPABASE_TEST_PUBLISHABLE_KEY != '' && env.SUPABASE_TEST_SERVICE_ROLE_KEY != ''
+        shell: bash
+        run: |
+          mkdir -p /tmp/oxlint-native
+          mkdir -p apps/api/node_modules/@oxlint/binding-linux-x64-gnu
+          mkdir -p apps/api/node_modules/@oxlint-tsgolint/linux-x64
+          mkdir -p apps/api/node_modules/@rolldown/binding-linux-x64-gnu
+          npm pack @oxlint/binding-linux-x64-gnu@1.91.0 --pack-destination /tmp/oxlint-native
+          npm pack @oxlint-tsgolint/linux-x64@7.0.2006 --pack-destination /tmp/oxlint-native
+          npm pack @rolldown/binding-linux-x64-gnu@1.2.16 --pack-destination /tmp/oxlint-native
+          tar -xzf /tmp/oxlint-native/oxlint-binding-linux-x64-gnu-1.91.0.tgz -C apps/api/node_modules/@oxlint/binding-linux-x64-gnu --strip-components=1
+          tar -xzf /tmp/oxlint-native/oxlint-tsgolint-linux-x64-7.0.2006.tgz -C apps/api/node_modules/@oxlint-tsgolint/linux-x64 --strip-components=1
+          tar -xzf /tmp/oxlint-native/rolldown-binding-linux-x64-gnu-1.2.16.tgz -C apps/api/node_modules/@rolldown/binding-linux-x64-gnu --strip-components=1
+
       - name: Run hosted Supabase integration test
         run: npm run test:integration:supabase
         if: env.SUPABASE_TEST_URL != '' && env.SUPABASE_TEST_PUBLISHABLE_KEY != '' && env.SUPABASE_TEST_SERVICE_ROLE_KEY != ''
