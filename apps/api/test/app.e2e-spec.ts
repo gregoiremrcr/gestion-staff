@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, NotFoundException } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import bcrypt from 'bcrypt';
@@ -12,6 +12,12 @@ process.env.SUPABASE_SECRET_KEY = 'test-secret-key';
 describe('Gestion Staff API (e2e)', () => {
   let app: INestApplication<App>;
   let passwordHash: string;
+  let dbMock: {
+    one: ReturnType<typeof vi.fn>;
+    list: ReturnType<typeof vi.fn>;
+    query: ReturnType<typeof vi.fn>;
+    signInWithPassword: ReturnType<typeof vi.fn>;
+  };
   const user = {
     id: '11111111-1111-1111-1111-111111111111',
     name: 'Alice Admin',
@@ -22,10 +28,11 @@ describe('Gestion Staff API (e2e)', () => {
 
   beforeEach(async () => {
     passwordHash = await bcrypt.hash('Admin123!', 4);
-    const dbMock = {
-      one: async () => ({ ...user, password_hash: passwordHash }),
-      list: async () => [],
-      query: async () => [],
+    dbMock = {
+      one: vi.fn().mockResolvedValue({ ...user, password_hash: passwordHash }),
+      list: vi.fn().mockResolvedValue([]),
+      query: vi.fn().mockResolvedValue([]),
+      signInWithPassword: vi.fn(),
     };
     const moduleFixture: TestingModule = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(SupabaseService)
@@ -62,5 +69,54 @@ describe('Gestion Staff API (e2e)', () => {
       .set('Authorization', `Bearer ${login.body.accessToken}`).expect(200);
     expect(response.body).toMatchObject(user);
     expect(response.body.password_hash).toBeUndefined();
+  });
+
+  it('POST /api/auth/login accepts a Supabase Auth user and provisions a STAFF profile', async () => {
+    const supabaseUser = {
+      id: '22222222-2222-2222-2222-222222222222',
+      email: 'testuser@user.fr',
+      user_metadata: { name: 'Test User' },
+    };
+    dbMock.one.mockRejectedValueOnce(new NotFoundException());
+    dbMock.signInWithPassword.mockResolvedValueOnce({ user: supabaseUser });
+    dbMock.query.mockResolvedValueOnce([{
+      id: supabaseUser.id,
+      name: 'Test User',
+      email: supabaseUser.email,
+      role: 'STAFF',
+      password_hash: '$supabase-auth$marker',
+    }]);
+
+    const response = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: supabaseUser.email, password: 'testuser' })
+      .expect(201);
+
+    expect(response.body.accessToken).toEqual(expect.any(String));
+    expect(response.body.user).toEqual({
+      id: supabaseUser.id,
+      name: 'Test User',
+      email: supabaseUser.email,
+      role: 'STAFF',
+    });
+    expect(dbMock.query).toHaveBeenCalledWith('users', expect.objectContaining({
+      method: 'POST',
+      body: expect.objectContaining({
+        id: supabaseUser.id,
+        role: 'STAFF',
+      }),
+    }));
+  });
+
+  it('POST /api/auth/login rejects invalid local credentials', async () => {
+    dbMock.one.mockResolvedValueOnce({
+      ...user,
+      password_hash: await bcrypt.hash('another-password', 4),
+    });
+
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: user.email, password: 'wrong-password' })
+      .expect(401);
   });
 });

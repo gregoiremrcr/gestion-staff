@@ -51,22 +51,7 @@ jobs:
           tar -xzf /tmp/oxlint-native/lightningcss-linux-x64-gnu-1.33.0.tgz -C apps/web/node_modules/lightningcss-linux-x64-gnu --strip-components=1
           tar -xzf /tmp/oxlint-native/tailwindcss-oxide-linux-x64-gnu-4.3.4.tgz -C apps/web/node_modules/@tailwindcss/oxide-linux-x64-gnu --strip-components=1
 
-      - name: Lint API
-        run: npm run lint:api
-
-      - name: Lint web
-        run: npm run lint:web
-
-      - name: API unit tests
-        run: npm run test:api
-
-      - name: API end-to-end tests
-        run: npm run test:e2e --workspace=apps/api
-
-      - name: Build API
-        run: npm run build:api
-
-      - name: Build web
-        run: npm run build:web
+      - name: Run CI checks
+        run: npm run ci
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3001/api

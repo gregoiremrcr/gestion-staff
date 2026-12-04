@@ -127,13 +127,14 @@ npm run seed
 npm run lint:web
 npm run lint:api
 npm run test:api
+npm run test:integration
 npm run test:e2e --workspace=apps/api
 npm run build:web
 npm run build:api
 npm run ci
 ```
 
-`npm run ci` execute le lint frontend/backend, les tests unitaires et e2e, puis les builds API et frontend.
+`npm run ci` execute le lint frontend/backend, les tests unitaires, d'intégration et e2e, puis les builds API et frontend.
 
 ## GitHub Actions
 
