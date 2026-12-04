@@ -21,12 +21,15 @@ Créer `apps/api/.env` à partir de `.env.example` :
 PORT=3001
 FRONTEND_URL=http://localhost:3000
 SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_PUBLISHABLE_KEY=your_public_supabase_key
 SUPABASE_SECRET_KEY=your_server_only_secret_key
 JWT_SECRET=change_me_with_a_long_random_secret
 JWT_EXPIRES_IN=1d
 ```
 
 `SUPABASE_SECRET_KEY` est réservée au serveur. `SUPABASE_SERVICE_ROLE_KEY` reste acceptée pour la compatibilité avec les anciens projets. Ne placez aucune de ces clés dans le frontend.
+
+Le login accepte les comptes seedés dans `public.users` et les comptes créés dans Supabase Auth. Lorsqu'un compte Supabase Auth n'a pas encore de profil dans `public.users`, l'API crée automatiquement un profil `STAFF`, puis émet son propre JWT applicatif.
 
 Avant le premier démarrage, exécuter `supabase/migrations/001_initial.sql` dans le SQL Editor de Supabase.
 

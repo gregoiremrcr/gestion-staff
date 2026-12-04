@@ -19,12 +19,15 @@ Documentation détaillée : [contexte technique](docs/CONTEXTE_TECHNIQUE.md), [f
 
 ```dotenv
 SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_PUBLISHABLE_KEY=your_public_supabase_key
 SUPABASE_SECRET_KEY=sb_secret_...
 JWT_SECRET=une-longue-valeur-secrete-locale
 JWT_EXPIRES_IN=1d
 ```
 
 La cle `SUPABASE_SECRET_KEY` reste strictement cote API. L'ancienne variable `SUPABASE_SERVICE_ROLE_KEY` reste acceptee pour compatibilite.
+
+Le frontend passe par l'API : celle-ci vérifie les comptes `public.users` ou Supabase Auth, puis retourne un JWT applicatif au frontend.
 
 ## Installation et lancement local
 

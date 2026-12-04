@@ -5,6 +5,7 @@ import {
   Injectable,
   SetMetadata,
   UnauthorizedException,
+  ServiceUnavailableException,
   ForbiddenException,
   NotFoundException,
   Controller,
@@ -22,6 +23,7 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { PassportModule, AuthGuard, PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import * as bcrypt from 'bcrypt';
+import { randomUUID } from 'node:crypto';
 import {
   IsEmail,
   IsEnum,
@@ -49,11 +51,15 @@ type Data = Record<string, unknown> & { id?: string };
 export class SupabaseService {
   private url: string;
   private key: string;
+  private publishableKey?: string;
   constructor(c: ConfigService) {
     this.url = c.getOrThrow<string>('SUPABASE_URL').replace(/\/$/, '');
     this.key =
       c.get<string>('SUPABASE_SERVICE_ROLE_KEY') ??
       c.getOrThrow<string>('SUPABASE_SECRET_KEY');
+    this.publishableKey =
+      c.get<string>('SUPABASE_PUBLISHABLE_KEY') ??
+      c.get<string>('SUPABASE_ANON_KEY');
   }
   async query<T = Data>(
     table: string,
@@ -85,6 +91,26 @@ export class SupabaseService {
     const rows = await this.list<T>(t, { ...q, limit: '1' });
     if (!rows[0]) throw new NotFoundException('Ressource introuvable');
     return rows[0];
+  }
+  async signInWithPassword(email: string, password: string) {
+    if (!this.publishableKey) return null;
+    try {
+      const r = await fetch(this.url + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: {
+          apikey: this.publishableKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!r.ok) return null;
+      return (await r.json()) as {
+        user?: { id?: string; email?: string; user_metadata?: Data };
+      };
+    } catch (error) {
+      console.error('[auth] Supabase Auth indisponible', error);
+      throw new ServiceUnavailableException('Supabase Auth est indisponible');
+    }
   }
 }
 export class LoginDto {
@@ -153,14 +179,62 @@ export class AuthController {
     private jwt: JwtService,
   ) {}
   @Public() @Post('login') async login(@Body() d: LoginDto) {
-    const u = await this.db.one<Data>('users', {
-      email: 'eq.' + d.email,
-      active: 'eq.true',
-    });
-    const passwordHash =
-      typeof u.password_hash === 'string' ? u.password_hash : '';
-    if (!passwordHash || !(await bcrypt.compare(d.password, passwordHash)))
-      throw new UnauthorizedException('Identifiants invalides');
+    let u: Data | undefined;
+    try {
+      u = await this.db.one<Data>('users', {
+        email: 'eq.' + d.email,
+        active: 'eq.true',
+      });
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) throw error;
+    }
+    if (u) {
+      const passwordHash =
+        typeof u.password_hash === 'string' ? u.password_hash : '';
+      if (passwordHash.startsWith('$supabase-auth$')) {
+        const auth =
+          typeof this.db.signInWithPassword === 'function'
+            ? await this.db.signInWithPassword(d.email, d.password)
+            : null;
+        if (auth?.user?.id !== u.id)
+          throw new UnauthorizedException('Identifiants invalides');
+      } else if (!passwordHash || !(await bcrypt.compare(d.password, passwordHash))) {
+        throw new UnauthorizedException('Identifiants invalides');
+      }
+    } else {
+      const auth =
+        typeof this.db.signInWithPassword === 'function'
+          ? await this.db.signInWithPassword(d.email, d.password)
+          : null;
+      const authUser = auth?.user;
+      if (!authUser?.id) throw new UnauthorizedException('Identifiants invalides');
+
+      const name =
+        typeof authUser.user_metadata?.name === 'string'
+          ? authUser.user_metadata.name
+          : d.email.split('@')[0];
+      let created: Data[];
+      try {
+        created = await this.db.query<Data>('users', {
+          method: 'POST',
+          body: {
+            id: authUser.id,
+            name,
+            email: authUser.email ?? d.email,
+            password_hash: '$supabase-auth$' + randomUUID(),
+            role: Role.STAFF,
+            active: true,
+          },
+        });
+      } catch (error) {
+        console.error('[auth] Création du profil public.users impossible', error);
+        throw new ServiceUnavailableException(
+          'Le compte Supabase est valide, mais son profil applicatif ne peut pas être créé',
+        );
+      }
+      u = created[0];
+      if (!u) throw new UnauthorizedException('Profil utilisateur introuvable');
+    }
     return {
       accessToken: await this.jwt.signAsync({ sub: u.id, role: u.role }),
       user: { id: u.id, name: u.name, email: u.email, role: u.role },
