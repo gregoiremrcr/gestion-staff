@@ -1,6 +1,6 @@
 # Gestion Staff API
 
-API NestJS de Gestion Staff. Elle expose des routes REST sous le prefixe `/api` et utilise Supabase Database via son API REST serveur.
+API NestJS de Gestion Staff. Elle expose des routes REST sous le préfixe `/api` et utilise Supabase Database via son API REST côté serveur.
 
 ## Lancer l'API
 
@@ -11,44 +11,55 @@ npm install
 npm run dev:api
 ```
 
-L'API est disponible sur http://localhost:3001.
+L'API est disponible sur <http://localhost:3001>.
 
 ## Variables d'environnement
 
-Dans `apps/api/.env` :
+Créer `apps/api/.env` à partir de `.env.example` :
 
 ```dotenv
 PORT=3001
 FRONTEND_URL=http://localhost:3000
 SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SECRET_KEY=sb_secret_...
-JWT_SECRET=une-longue-valeur-secrete
+SUPABASE_SECRET_KEY=your_server_only_secret_key
+JWT_SECRET=change_me_with_a_long_random_secret
 JWT_EXPIRES_IN=1d
 ```
 
-`SUPABASE_SECRET_KEY` est reservee au serveur. `SUPABASE_SERVICE_ROLE_KEY` est encore acceptee pour compatibilite.
+`SUPABASE_SECRET_KEY` est réservée au serveur. `SUPABASE_SERVICE_ROLE_KEY` reste acceptée pour la compatibilité avec les anciens projets. Ne placez aucune de ces clés dans le frontend.
 
-## Routes principales
+Avant le premier démarrage, exécuter `supabase/migrations/001_initial.sql` dans le SQL Editor de Supabase.
+
+## Routes
+
+Toutes les routes sont préfixées par `/api`.
 
 ```text
-POST   /api/auth/login
-GET    /api/auth/me
-GET    /api/health
-GET    /api/products
-GET    /api/categories
-GET    /api/orders
-POST   /api/orders
-PATCH  /api/orders/:id/status
-GET    /api/analytics/dashboard
+POST   /api/auth/login              public
+GET    /api/auth/me                 JWT
+GET    /api/health                  public
+GET    /api/products                JWT
+POST   /api/products                ADMIN, MANAGER
+PATCH  /api/products/:id            ADMIN, MANAGER
+DELETE /api/products/:id            ADMIN, MANAGER
+GET    /api/categories              JWT
+POST   /api/categories              ADMIN, MANAGER
+PATCH  /api/categories/:id          ADMIN, MANAGER
+DELETE /api/categories/:id          ADMIN, MANAGER
+GET    /api/orders                  JWT
+GET    /api/orders/:id              JWT
+POST   /api/orders                  JWT
+PATCH  /api/orders/:id/status       ADMIN, MANAGER, STAFF
+GET    /api/analytics/dashboard     JWT
 ```
 
-Les routes protegees necessitent :
+Les routes protégées nécessitent :
 
 ```http
 Authorization: Bearer VOTRE_ACCESS_TOKEN
 ```
 
-La route de connexion est publique et attend un corps JSON :
+Connexion :
 
 ```json
 {
@@ -56,6 +67,8 @@ La route de connexion est publique et attend un corps JSON :
   "password": "Admin123!"
 }
 ```
+
+Les statuts de commande autorisés sont `PENDING`, `CONFIRMED`, `PREPARING`, `READY`, `COMPLETED` et `CANCELLED`. L'API refuse les transitions invalides.
 
 ## Seed local
 
@@ -69,7 +82,15 @@ Avec Docker :
 docker-compose exec api node apps/api/seed.mjs
 ```
 
-Le seed reinitialise les donnees de demonstration Supabase.
+Le seed réinitialise les tables de démonstration `orders`, `products`, `categories` et `users`. Il est réservé au développement local.
+
+Comptes créés :
+
+```text
+admin@restaurant.fr   / Admin123!
+manager@restaurant.fr / Manager123!
+staff@restaurant.fr   / Staff123!
+```
 
 ## Tests et build
 
@@ -80,4 +101,4 @@ npm run test:e2e --workspace=apps/api
 npm run build:api
 ```
 
-Les tests e2e remplacent Supabase par un mock et ne modifient aucune donnee distante.
+Les tests e2e remplacent `SupabaseService` par un mock et ne modifient aucune donnée distante.

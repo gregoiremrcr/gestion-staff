@@ -2,6 +2,8 @@
 
 POC full-stack de gestion d'un restaurant : authentification, roles, catalogue, commandes et tableau de bord. La persistance utilise Supabase Database (PostgreSQL).
 
+Documentation détaillée : [contexte technique](docs/CONTEXTE_TECHNIQUE.md), [frontend](apps/web/README.md) et [API](apps/api/README.md).
+
 ## Prerequis
 
 - Node.js 22 recommande
@@ -35,9 +37,11 @@ npm run dev:api
 npm run dev:web
 ```
 
-Application : http://localhost:3000
-API : http://localhost:3001
-Sante API : http://localhost:3001/api/health
+Renseignez les variables Supabase et `JWT_SECRET` dans `apps/api/.env` avant d'exécuter le seed.
+
+Application : <http://localhost:3000>
+API : <http://localhost:3001>
+Santé API : <http://localhost:3001/api/health>
 
 > Swagger n'est pas active dans la configuration actuelle. Utilisez Postman ou les routes REST ci-dessous.
 
