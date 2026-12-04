@@ -15,7 +15,7 @@ d'administration intégré\
 Le projet reposera sur une architecture web en trois grandes couches :
 une interface utilisateur développée avec **Next.js et TypeScript**, une
 API métier développée avec **NestJS et TypeScript**, et une base de
-données **MongoDB**.
+données **Supabase Database (PostgreSQL)**.
 
 L'espace d'administration sera intégré à la même application Next.js que
 l'interface opérationnelle du personnel. Les deux espaces partageront le
@@ -33,13 +33,13 @@ d'écrans et de permissions distincts.
                                                   authentification et
                                                   autorisations
 
-  Base de données         MongoDB                 Stockage des
+  Base de données         Supabase Database       Stockage des
                                                   utilisateurs, produits,
                                                   commandes et paramètres
 
-  Accès aux données       Mongoose                Modélisation et
+  Accès aux données       Supabase REST API       Accès sécurisé aux
                                                   interaction avec
-                                                  MongoDB
+                                                  tables PostgreSQL
 
   Styles et composants    Tailwind CSS +          Interface cohérente et
                           bibliothèque de         responsive
@@ -101,13 +101,13 @@ projet évolue.
 > Python. Puisque le choix du projet est de conserver TypeScript côté
 > serveur, NestJS est plus cohérent que FastAPI avec cette orientation.
 
-### 2.3 Base de données --- MongoDB et Mongoose
+### 2.3 Base de données --- Supabase Database et PostgreSQL
 
-**MongoDB** est retenu comme base de données documentaire. Il stockera
-les données nécessaires au fonctionnement du restaurant.
+**Supabase Database** est retenu comme base de données PostgreSQL. Il
+stockera les données nécessaires au fonctionnement du restaurant.
 
-**Mongoose** sera utilisé dans NestJS pour définir les schémas, valider
-les documents et faciliter les interactions avec MongoDB.
+L'API NestJS utilise le service `SupabaseService` et l'API REST Supabase
+pour accéder aux tables PostgreSQL côté serveur.
 
 Ce choix convient au périmètre envisagé, sous réserve de concevoir
 soigneusement les relations entre les utilisateurs, les produits et les
@@ -222,10 +222,10 @@ utilisateur final et au périmètre effectivement retenu pour le POC.
 │                                               │
 │          Validation et règles métier          │
 └───────────────────────┬───────────────────────┘
-                        │ Mongoose
+                        │ Supabase REST API
                         ▼
 ┌───────────────────────────────────────────────┐
-│                  MongoDB                      │
+│          Supabase Database (PostgreSQL)       │
 │                                               │
 │  users | employees | products | categories    │
 │  orders | restaurant_settings                 │
@@ -267,11 +267,11 @@ architecture distribuée.
   -----------------------------------------------------------------------
 
 Chaque module pourra contenir, selon le besoin, un contrôleur, un
-service, un schéma Mongoose et des DTO de validation.
+service, un service d'accès Supabase et des DTO de validation.
 
 ### 4.3 Modèle de données initial
 
-Collections MongoDB proposées :
+Tables PostgreSQL proposées :
 
   -----------------------------------------------------------------------
   Collection                          Contenu principal
@@ -377,11 +377,11 @@ NestJS
     │
     │ Connexion sécurisée
     ▼
-Base de données MongoDB hébergée
+Supabase Database (PostgreSQL)
 ```
 
 Le frontend et le backend peuvent être hébergés séparément, ce qui
-facilite leur configuration et leur évolution. MongoDB peut être fourni
+facilite leur configuration et leur évolution. Supabase fournit la base
 par un service managé. Les fournisseurs précis restent à choisir selon
 le budget, les contraintes de l'école et les besoins de démonstration.
 
@@ -399,7 +399,7 @@ le budget, les contraintes de l'école et les besoins de démonstration.
                           serveur Node.js         d'environnement,
                                                   disponibilité et logs
 
-  MongoDB                 MongoDB Atlas           Région, sauvegardes,
+  Base de données         Supabase                Région, sauvegardes,
                                                   réseau et limites du
                                                   plan
 
@@ -422,7 +422,8 @@ Exemple indicatif :
 ``` dotenv
 # Backend
 PORT=3001
-MONGODB_URI=
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SECRET_KEY=
 JWT_SECRET=
 FRONTEND_URL=
 
@@ -608,7 +609,7 @@ documentés et intégrés au bilan du POC.
 ## 10. Évolutivité et limites assumées
 
 L'architecture proposée est volontairement simple : un frontend Next.js,
-un backend NestJS organisé en modules et une base MongoDB. Il s'agit
+un backend NestJS organisé en modules et une base Supabase PostgreSQL. Il s'agit
 d'un **monolithe modulaire**, et non d'une architecture microservices.
 
 Cette approche présente plusieurs avantages pour le projet : -
@@ -659,8 +660,8 @@ disponible.
 ## 12. Conclusion
 
 La solution proposée s'appuie sur **Next.js et TypeScript pour le
-frontend**, **NestJS et TypeScript pour le backend**, et **MongoDB avec
-Mongoose pour la persistance**. L'espace d'administration est intégré au
+frontend**, **NestJS et TypeScript pour le backend**, et **Supabase Database
+(PostgreSQL) pour la persistance**. L'espace d'administration est intégré au
 même projet Next.js que l'espace du personnel, avec des routes et des
 permissions différenciées.
 

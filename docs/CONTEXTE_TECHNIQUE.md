@@ -4,7 +4,7 @@
 
 Gestion Staff est une application web metier pour un restaurant unique. Elle permet de gerer le catalogue, les commandes et un tableau de bord. Le frontend, l'API et la base de donnees communiquent reellement.
 
-Le projet est un monorepo npm compose d'une application Next.js et d'une API NestJS. La base de donnees est Supabase Database, exposee par PostgreSQL et son API REST. MongoDB n'est plus utilise.
+Le projet est un monorepo npm compose d'une application Next.js et d'une API NestJS. La base de donnees est Supabase Database, exposee par PostgreSQL et son API REST.
 
 ## Structure
 
