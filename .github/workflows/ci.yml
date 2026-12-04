@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 jobs:
-  quality:
-    name: Lint, tests and builds
+  validate-test-build:
+    name: Validate, test, and build
     runs-on: ubuntu-latest
 
     steps:
@@ -51,13 +51,31 @@ jobs:
           tar -xzf /tmp/oxlint-native/lightningcss-linux-x64-gnu-1.33.0.tgz -C apps/web/node_modules/lightningcss-linux-x64-gnu --strip-components=1
           tar -xzf /tmp/oxlint-native/tailwindcss-oxide-linux-x64-gnu-4.3.4.tgz -C apps/web/node_modules/@tailwindcss/oxide-linux-x64-gnu --strip-components=1
 
-      - name: Run CI checks
-        run: npm run ci
+      - name: Run API lint
+        run: npm run lint:api
+
+      - name: Run web lint
+        run: npm run lint:web
+
+      - name: Run API unit tests
+        run: npm run test:api
+
+      - name: Run API integration tests
+        run: npm run test:integration
+
+      - name: Run API end-to-end tests
+        run: npm run test:e2e --workspace=apps/api
+
+      - name: Build API
+        run: npm run build:api
+
+      - name: Build web
+        run: npm run build:web
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3001/api
 
   supabase-integration:
-    name: Supabase hosted integration
+    name: Supabase integration tests
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     env:

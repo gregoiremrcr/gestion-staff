@@ -31,11 +31,17 @@ JWT_EXPIRES_IN=1d
 
 Le login accepte les comptes seedés dans `public.users` et les comptes créés dans Supabase Auth. Lorsqu'un compte Supabase Auth n'a pas encore de profil dans `public.users`, l'API crée automatiquement un profil `STAFF`, puis émet son propre JWT applicatif.
 
-Avant le premier démarrage, exécuter `supabase/migrations/001_initial.sql` dans le SQL Editor de Supabase.
+Avant le premier démarrage, exécuter `supabase/migrations/001_initial.sql` puis `supabase/migrations/002_shiftflow.sql` dans le SQL Editor de Supabase. La seconde migration est additive et ne supprime pas le catalogue historique.
 
 ## Routes
 
 Toutes les routes sont préfixées par `/api`.
+
+### ShiftFlow
+
+`/users`, `/restaurants`, `/positions`, `/availability`, `/shifts`, `/schedules`, `/notifications` et `/audit-logs` sont soumis au JWT, au rôle et au périmètre d'affectation. Les réponses utilisateur excluent `password_hash`; les créations, changements de rôle/statut, publications et archivages sont audités. `STAFF` ne voit que ses shifts publiés.
+
+Les routes de pointage, congés et remplacements sont réservées à une future activation explicite.
 
 ```text
 POST   /api/auth/login              public
