@@ -6,5 +6,6 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.integration-spec.ts'],
+    exclude: ['**/supabase.integration-spec.ts'],
   },
 });

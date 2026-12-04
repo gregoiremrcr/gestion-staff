@@ -19,9 +19,11 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:integration": "vitest run --config ./vitest.config.integration.ts",
+    "test:integration:supabase": "node --env-file-if-exists=.env.test ./node_modules/vitest/vitest.mjs run --config ./vitest.config.supabase.integration.ts",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-    "seed": "node seed.mjs"
+    "seed": "node seed.mjs",
+    "seed:test": "node --env-file-if-exists=.env.test seed-test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

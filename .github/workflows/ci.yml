@@ -55,3 +55,39 @@ jobs:
         run: npm run ci
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3001/api
+
+  supabase-integration:
+    name: Supabase hosted integration
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
+      SUPABASE_TEST_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+      SUPABASE_TEST_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_TEST_SERVICE_ROLE_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        if: env.SUPABASE_TEST_URL != '' && env.SUPABASE_TEST_PUBLISHABLE_KEY != '' && env.SUPABASE_TEST_SERVICE_ROLE_KEY != ''
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+        if: env.SUPABASE_TEST_URL != '' && env.SUPABASE_TEST_PUBLISHABLE_KEY != '' && env.SUPABASE_TEST_SERVICE_ROLE_KEY != ''
+
+      - name: Run hosted Supabase integration test
+        run: npm run test:integration:supabase
+        if: env.SUPABASE_TEST_URL != '' && env.SUPABASE_TEST_PUBLISHABLE_KEY != '' && env.SUPABASE_TEST_SERVICE_ROLE_KEY != ''
+        env:
+          RUN_SUPABASE_INTEGRATION: true
+          SUPABASE_TEST_PROJECT_NAME: gestion-staff-test
+          SUPABASE_URL: ${{ secrets.SUPABASE_TEST_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_TEST_PUBLISHABLE_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_TEST_SERVICE_ROLE_KEY }}
+          JWT_SECRET: ci-supabase-integration-secret
+          JWT_EXPIRES_IN: 10m
