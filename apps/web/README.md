@@ -1,36 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gestion Staff Web
 
-## Getting Started
+Frontend Next.js de l'application Gestion Staff. Il fournit l'interface de connexion, du catalogue, des commandes et du tableau de bord.
 
-First, run the development server:
+## Prérequis
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Node.js 22 recommandé
+- npm
+- API Gestion Staff démarrée sur `http://localhost:3001`
+
+## Configuration
+
+Créer `apps/web/.env.local` à partir de l'exemple :
+
+```dotenv
+NEXT_PUBLIC_API_URL=http://localhost:3001/api
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Cette variable est publique et ne doit contenir aucune clé Supabase ni aucun secret.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Lancer le frontend
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Depuis la racine du monorepo :
 
-## Learn More
+```powershell
+npm install
+npm run dev:web
+```
 
-To learn more about Next.js, take a look at the following resources:
+Ou depuis `apps/web` :
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```powershell
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+L'application est disponible sur <http://localhost:3000>.
 
-## Deploy on Vercel
+## Authentification et API consommée
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Le frontend envoie les identifiants à `POST /api/auth/login`. Le JWT retourné est conservé dans `localStorage` pour le POC et transmis aux routes protégées avec :
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```http
+Authorization: Bearer VOTRE_ACCESS_TOKEN
+```
+
+Routes principalement utilisées :
+
+```text
+GET    /api/auth/me
+GET    /api/products
+GET    /api/categories
+GET    /api/orders
+POST   /api/orders
+PATCH  /api/orders/:id/status
+GET    /api/analytics/dashboard
+```
+
+L'API reste la source d'autorité pour l'authentification, la validation et les droits RBAC. Masquer un bouton dans le frontend ne remplace pas la protection côté serveur.
+
+## Scripts
+
+```powershell
+npm run dev
+npm run lint
+npm run build
+npm run start
+```
+
+Depuis la racine :
+
+```powershell
+npm run lint:web
+npm run build:web
+```
+
+## Docker
+
+Depuis la racine du projet :
+
+```powershell
+docker-compose up --build -d
+```
+
+Le frontend est alors disponible sur <http://localhost:3000>.
+
+## Structure
+
+```text
+apps/web/
+├── app/
+│   ├── page.tsx       # écran principal et appels API
+│   ├── layout.tsx     # layout Next.js
+│   └── globals.css    # styles globaux
+├── public/            # ressources statiques
+├── .env.example       # configuration frontend exemple
+└── next.config.ts     # configuration Next.js
+```

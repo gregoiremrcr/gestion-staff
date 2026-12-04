@@ -1,10 +1,32 @@
 # Gestion Staff
 
-POC full-stack pour le pilotage d’un restaurant : authentification, rôles, catalogue, commandes et tableau de bord. La persistance utilise Supabase Database (PostgreSQL).
+POC full-stack de gestion d'un restaurant : authentification, roles, catalogue, commandes et tableau de bord. La persistance utilise Supabase Database (PostgreSQL).
 
-## Démarrage
+Documentation détaillée : [contexte technique](docs/CONTEXTE_TECHNIQUE.md), [frontend](apps/web/README.md) et [API](apps/api/README.md).
 
-Prérequis : Node.js 20+, npm et MongoDB local.
+## Prerequis
+
+- Node.js 22 recommande
+- npm
+- Docker Desktop, uniquement pour le lancement Docker
+- Un projet Supabase
+
+## Configuration Supabase
+
+1. Creez un projet Supabase.
+2. Executez `supabase/migrations/001_initial.sql` dans le SQL Editor.
+3. Renseignez `apps/api/.env` avec l'URL et la cle serveur Supabase :
+
+```dotenv
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SECRET_KEY=sb_secret_...
+JWT_SECRET=une-longue-valeur-secrete-locale
+JWT_EXPIRES_IN=1d
+```
+
+La cle `SUPABASE_SECRET_KEY` reste strictement cote API. L'ancienne variable `SUPABASE_SERVICE_ROLE_KEY` reste acceptee pour compatibilite.
+
+## Installation et lancement local
 
 ```powershell
 npm install
@@ -15,42 +37,120 @@ npm run dev:api
 npm run dev:web
 ```
 
-Frontend : http://localhost:3000 · API : http://localhost:3001 · Swagger : http://localhost:3001/api/docs
+Renseignez les variables Supabase et `JWT_SECRET` dans `apps/api/.env` avant d'exécuter le seed.
 
-Avant le premier lancement, crée un projet Supabase, exécute `supabase/migrations/001_initial.sql` dans le SQL Editor, puis renseigne `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` dans `apps/api/.env`. La clé service role reste strictement côté API.
+Application : <http://localhost:3000>
+API : <http://localhost:3001>
+Santé API : <http://localhost:3001/api/health>
 
-## Lancement avec Docker
+> Swagger n'est pas active dans la configuration actuelle. Utilisez Postman ou les routes REST ci-dessous.
 
-Docker Desktop doit être démarré et `apps/api/.env` doit contenir les variables Supabase :
-
-```powershell
-docker compose up --build -d
-docker compose exec api node apps/api/seed.mjs
-```
-
-L’application est alors disponible sur http://localhost:3000 et Swagger sur http://localhost:3001/api/docs. Pour arrêter les services :
+## Lancement Docker
 
 ```powershell
-docker compose down
+docker-compose up --build -d
+docker-compose exec api node apps/api/seed.mjs
 ```
 
-Les données sont conservées dans le projet Supabase. Ajoutez un vrai `JWT_SECRET` dans `apps/api/.env` avant un usage partagé.
+Arret des services :
 
-Comptes de démonstration (uniquement pour le POC) : `admin@restaurant.fr / Admin123!`, `manager@restaurant.fr / Manager123!`, `staff@restaurant.fr / Staff123!`.
+```powershell
+docker-compose down
+```
 
-## Architecture et droits
+Les donnees Supabase ne sont pas supprimees par `docker-compose down`.
 
-`apps/web` est une application Next.js unique. `apps/api` est un monolithe NestJS modulaire utilisant Supabase Database via son API REST serveur, JWT et bcrypt. Le token est conservé dans `localStorage` pour simplifier la démonstration locale ; en production, préférer un cookie httpOnly.
+## Comptes de demonstration
 
-Les endpoints sensibles sont protégés par JWT et RBAC : ADMIN et MANAGER administrent le catalogue ; les trois rôles consultent les commandes ; STAFF ne peut effectuer que les transitions opérationnelles valides. Les lignes de commande conservent le nom et le prix au moment de l’achat.
+Le seed cree les comptes suivants :
+
+```text
+admin@restaurant.fr   / Admin123!
+manager@restaurant.fr / Manager123!
+staff@restaurant.fr   / Staff123!
+```
+
+Le seed reinitialise les tables `orders`, `products`, `categories` et `users`. Il est reserve au developpement local.
+
+## API REST
+
+Toutes les routes utilisent le prefixe `/api`.
+
+```text
+POST   /api/auth/login
+GET    /api/auth/me
+GET    /api/health
+GET    /api/products
+POST   /api/products
+PATCH  /api/products/:id
+DELETE /api/products/:id
+GET    /api/categories
+POST   /api/categories
+PATCH  /api/categories/:id
+DELETE /api/categories/:id
+GET    /api/orders
+GET    /api/orders/:id
+POST   /api/orders
+PATCH  /api/orders/:id/status
+GET    /api/analytics/dashboard
+```
+
+La connexion est une requete `POST` :
+
+```http
+POST http://localhost:3001/api/auth/login
+Content-Type: application/json
+```
+
+```json
+{
+  "email": "admin@restaurant.fr",
+  "password": "Admin123!"
+}
+```
+
+Pour les routes protegees, envoyez le token retourne dans la reponse :
+
+```http
+Authorization: Bearer VOTRE_ACCESS_TOKEN
+```
 
 ## Scripts
 
-`npm run dev:web`, `npm run dev:api`, `npm run seed`, `npm run build:web`, `npm run build:api`, `npm run lint:web`, `npm run lint:api`, `npm run test:api`.
+```powershell
+npm run dev:web
+npm run dev:api
+npm run seed
+npm run lint:web
+npm run lint:api
+npm run test:api
+npm run test:e2e --workspace=apps/api
+npm run build:web
+npm run build:api
+npm run ci
+```
 
-## Limites connues
+`npm run ci` execute le lint frontend/backend, les tests unitaires et e2e, puis les builds API et frontend.
 
-Le POC ne couvre pas encore l’édition complète des employés, la pagination avancée, les notifications temps réel ni les paramètres détaillés du restaurant. MongoDB doit être démarré avant l’API et les tests d’intégration.
+## GitHub Actions
 
-mdp supabase
-Gestionstaff1234
+Le workflow `.github/workflows/ci.yml` s'execute sur les push vers `main` ou `master`, les pull requests et manuellement depuis **Actions > CI > Run workflow**.
+
+La CI verifie le lint, les tests et les builds sans acceder a Supabase : les tests e2e utilisent un mock de la couche de donnees.
+
+## Securite
+
+- Ne committez jamais `.env` ou une cle Supabase.
+- Ne prefixez jamais une cle serveur par `NEXT_PUBLIC_`.
+- Le token est conserve dans `localStorage` uniquement pour le POC.
+- En production, utilisez HTTPS, des cookies `httpOnly`, une limitation de debit et des secrets differents.
+
+## Structure
+
+```text
+apps/web      Next.js, React, TypeScript
+apps/api      NestJS, JWT, RBAC, Supabase REST
+supabase/     migrations SQL
+docs/         documentation technique
+.github/      workflows GitHub Actions
+```
